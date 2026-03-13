@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markdown Compiler</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Markdown to HTML Compiler</h1>
+        <p>Lexical Analysis, Parsing, and Code Generation Explorer</p>
+    </header>
+
+    <div id="error-box" class="hidden"></div>
+    <div id="warning-box" class="hidden"></div>
+
+    <main class="container">
+        <div class="panel"> 
+            <h2>Markdown Input</h2>
+            <textarea id="markdown-input" placeholder="Type your Markdown here...&#10;&#10;# Heading&#10;Paragraph text with **bold** and *italic*."></textarea>
+            
+            <div class="button-group">
+                <button id="compile-btn">Compile Code</button>
+                <button id="clear-btn" class="clear-btn">Clear Input</button>
+            </div>
+        </div>
+        
+        <div class="panel">
+            <div class="panel-header">
+                <h2>Generated HTML</h2>
+                <button id="copy-html-btn" class="icon-btn" title="Copy to clipboard">📋 Copy</button>
+            </div>
+            
+            <div id="html-output" class="output-box"></div>
+            
+            <h2>Rendered Preview</h2>
+            <div id="rendered-output" class="output-box preview-box"></div>
+        </div>
+
+        <div class="panel">
+            <h2>Parse Tree (AST)</h2>
+            <pre id="ast-output" class="output-box"></pre>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

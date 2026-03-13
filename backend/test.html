@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Compiled Markdown</title>
+</head>
+<body>
+<h1> Compiler Stress Test</h1>
+<p>This is a standard paragraph. It should parse normally and wrap in paragraph tags.</p>
+<p>This second line should be part of the same paragraph node in the AST.</p>
+<h1> Testing Inline Styles</h1>
+<p>Here is some <strong>bold text</strong> and some <em>italic text</em> right next to each other.</p>
+<p>What happens if we put <strong>bold and <em>italic</em> right next to each other</strong>?</p>
+<h1> Testing Boundaries and Errors</h1>
+<p>What happens if we forget to close a bold tag? Let's test an unclosed <strong>bold marker right here.</strong></p>
+<p>- We haven't built the explicit List Parser yet.</p>
+<p>- How will the compiler handle these hyphens?</p>
+<p>End of the document test.</p>
+</body>
+</html>

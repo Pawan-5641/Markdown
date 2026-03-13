@@ -1,0 +1,17 @@
+markdown-compiler/
+├── backend/
+│   ├── Makefile
+│   ├── main.cpp
+│   ├── ast.h           # Abstract Syntax Tree definitions
+│   ├── lexer.h         # Lexical analyzer declarations
+│   ├── lexer.cpp       # Token generation & position tracking
+│   ├── parser.h        # Recursive descent parser declarations
+│   ├── parser.cpp      # AST generation from tokens
+│   └── codegen.cpp     # HTML and JSON generation from AST
+├── frontend/
+│   ├── index.html      # UI for input and visualizations
+│   ├── style.css
+│   └── script.js       # Handles API requests and DOM updates
+└── server/
+    ├── package.json
+    └── server.js       # Node.js REST API to bridge UI and C++ backend
