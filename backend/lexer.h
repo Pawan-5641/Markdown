@@ -9,6 +9,8 @@ enum class TokenType {
     BOLD_MARKER,    // **
     ITALIC_MARKER,  // *
     LIST_MARKER,    // -
+    CODE_MARKER,    // `
+    BLOCKQUOTE_MARKER, // >
     TEXT,
     NEWLINE,
     EOF_TOKEN

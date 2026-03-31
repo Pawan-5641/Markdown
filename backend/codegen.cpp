@@ -69,9 +69,23 @@ std::string CodeGenerator::traverseHTML(std::shared_ptr<ASTNode> node) {
         for (auto& child : node->children) {
             result += traverseHTML(child);
         }
-        result += "</p>";
+        result += "</p>\n";
     } 
     // ADD THESE NEW BLOCKS:
+    else if (node->type == NodeType::Blockquote) {
+        result += "<blockquote>\n";
+        for (auto& child : node->children) {
+            result += traverseHTML(child);
+        }
+        result += "</blockquote>\n";
+    }
+    else if (node->type == NodeType::Code) {
+        result += "<code>";
+        for (auto& child : node->children) {
+            result += traverseHTML(child);
+        }
+        result += "</code>";
+    }
     else if (node->type == NodeType::Bold) {
         result += "<strong>";
         for (auto& child : node->children) {
@@ -88,11 +102,28 @@ std::string CodeGenerator::traverseHTML(std::shared_ptr<ASTNode> node) {
     }
     // END NEW BLOCKS
     else if (node->type == NodeType::Text) {
-        result += node->value;
+        result += escapeHTML(node->value);
     }
     // Future parsing rules (Bold, Italic, List) will be added here
 
     return result;
+}
+
+// ---------------------------------------------------------
+// HTML Escaping Utility
+// ---------------------------------------------------------
+
+std::string CodeGenerator::escapeHTML(const std::string& input) {
+    std::string output;
+    for (char c : input) {
+        if (c == '<') output += "&lt;";
+        else if (c == '>') output += "&gt;";
+        else if (c == '&') output += "&amp;";
+        else if (c == '"') output += "&quot;";
+        else if (c == '\'') output += "&#39;";
+        else output += c;
+    }
+    return output;
 }
 
 // ---------------------------------------------------------
@@ -132,7 +163,9 @@ std::string CodeGenerator::traverseJSON(std::shared_ptr<ASTNode> node, int inden
         case NodeType::Bold: typeStr = "Bold"; break;      
         case NodeType::Italic: typeStr = "Italic"; break;
         case NodeType::List: typeStr = "List"; break;
-        case NodeType::ListItem: typeStr = "ListItem"; break;   
+        case NodeType::ListItem: typeStr = "ListItem"; break;
+        case NodeType::Code: typeStr = "Code"; break;
+        case NodeType::Blockquote: typeStr = "Blockquote"; break;
         default: typeStr = "Unknown";
     }
 

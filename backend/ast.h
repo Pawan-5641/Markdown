@@ -6,7 +6,7 @@
 #include <memory>
 
 enum class NodeType {
-    Document, Heading, Paragraph, Text, Bold, Italic, List, ListItem, Link
+    Document, Heading, Paragraph, Text, Bold, Italic, List, ListItem, Link, Code, Blockquote
 };
 
 struct ASTNode {

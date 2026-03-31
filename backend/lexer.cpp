@@ -37,13 +37,18 @@ std::vector<Token> Lexer::tokenize() {
         int start_col = current_column;
         
         if (c == '#') {
-            advance();
-            tokens.push_back({TokenType::HEADING_MARKER, "#", current_line, start_col});
+            std::string hashes = "";
+            while (peek() == '#') {
+                hashes += advance();
+            }
+            tokens.push_back({TokenType::HEADING_MARKER, hashes, current_line, start_col});
         } 
         else if (c == '*') {
             advance();
-            // Look ahead to see if it's bold (**) or just italic (*)
-            if (peek() == '*') {
+            // Look ahead to see if it's a list marker, bold, or italic
+            if (start_col == 1 && peek() == ' ') {
+                tokens.push_back({TokenType::LIST_MARKER, "*", current_line, start_col});
+            } else if (peek() == '*') {
                 advance();
                 tokens.push_back({TokenType::BOLD_MARKER, "**", current_line, start_col});
             } else {
@@ -54,16 +59,24 @@ std::vector<Token> Lexer::tokenize() {
             advance();
             tokens.push_back({TokenType::NEWLINE, "\\n", current_line, start_col});
         } 
-        else if (c == '-') {
+        else if (c == '-' && start_col == 1) {
              advance();
              tokens.push_back({TokenType::LIST_MARKER, "-", current_line, start_col});
         } 
+        else if (c == '`') {
+            advance();
+            tokens.push_back({TokenType::CODE_MARKER, "`", current_line, start_col});
+        }
+        else if (c == '>' && start_col == 1) {
+            advance();
+            tokens.push_back({TokenType::BLOCKQUOTE_MARKER, ">", current_line, start_col});
+        }
         else {
             // If it's not a special Markdown character, treat it as standard text.
             std::string textValue = "";
             
             // Keep gathering characters until we hit a special Markdown symbol or the end of the file.
-            while (pos < input.length() && peek() != '#' && peek() != '*' && peek() != '\n' && peek() != '-') {
+            while (pos < input.length() && peek() != '#' && peek() != '*' && peek() != '\n' && peek() != '`') {
                 textValue += advance();
             }
             

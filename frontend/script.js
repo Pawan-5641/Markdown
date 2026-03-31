@@ -1,5 +1,6 @@
-document.getElementById('compile-btn').addEventListener('click', async (event) => {
-    event.preventDefault();
+let debounceTimer;
+
+const compileMarkdown = async () => {
     const markdownInput = document.getElementById('markdown-input').value;
     const errorBox = document.getElementById('error-box');
     const htmlOutput = document.getElementById('html-output');
@@ -15,6 +16,11 @@ document.getElementById('compile-btn').addEventListener('click', async (event) =
     htmlOutput.innerText = 'Compiling...';
     renderedOutput.innerHTML = '';
     astOutput.innerText = '';
+
+    if (!markdownInput.trim()) {
+        htmlOutput.innerText = '';
+        return;
+    }
 
     try {
         // Send request to the Node.js API
@@ -41,15 +47,12 @@ document.getElementById('compile-btn').addEventListener('click', async (event) =
             warningBox.classList.remove('hidden');
         }
         // Display Generated HTML
-        // We use innerText to show the raw tags safely
         htmlOutput.innerText = data.html;
 
         // Display Rendered Preview
-        // We use innerHTML to actually render the tags like a browser
         renderedOutput.innerHTML = data.html;
 
         // Display AST JSON
-        // The third parameter '2' formats it with nice indentation
         astOutput.innerText = JSON.stringify(data.ast, null, 2);
 
     } catch (err) {
@@ -57,8 +60,18 @@ document.getElementById('compile-btn').addEventListener('click', async (event) =
         errorBox.classList.remove('hidden');
         htmlOutput.innerText = '';
     }
+};
 
-    // Add this to the bottom of your script.js file
+document.getElementById('compile-btn').addEventListener('click', async (event) => {
+    event.preventDefault();
+    await compileMarkdown();
+});
+
+document.getElementById('markdown-input').addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(compileMarkdown, 300); // 300ms debounce
+});
+
 document.getElementById('clear-btn').addEventListener('click', (event) => {
     event.preventDefault(); // Prevent page reload
 
@@ -75,8 +88,6 @@ document.getElementById('clear-btn').addEventListener('click', (event) => {
     document.getElementById('rendered-output').innerHTML = '';
     document.getElementById('ast-output').innerText = '';
 });
-
-
 
 // Copy HTML to Clipboard logic
 document.getElementById('copy-html-btn').addEventListener('click', async (event) => {
@@ -110,5 +121,4 @@ document.getElementById('copy-html-btn').addEventListener('click', async (event)
         console.error('Failed to copy text: ', err);
         copyBtn.innerText = ' Error';
     }
-});
 });

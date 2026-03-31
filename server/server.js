@@ -17,8 +17,8 @@ app.post('/compile', (req, res) => {
         return res.status(400).json({ error: "No markdown provided." });
     }
 
-    // 1. Create a temporary markdown file in the OS temp folder
-    const tempFilePath = path.join(os.tmpdir(), 'temp.md'); // <--- CHANGE THIS LINE
+    // 1. Create a temporary markdown file in the OS temp folder with a unique name
+    const tempFilePath = path.join(os.tmpdir(), `temp-${Date.now()}-${Math.random().toString(36).substring(7)}.md`);
     fs.writeFileSync(tempFilePath, markdown);
 
     // 2. Point to your compiled C++ executable in the backend folder

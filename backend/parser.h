@@ -25,10 +25,10 @@ private:
     std::shared_ptr<ASTNode> parseHeading();
     std::shared_ptr<ASTNode> parseParagraph();
     std::shared_ptr<ASTNode> parseList();
+    std::shared_ptr<ASTNode> parseBlockquote();
 
 public:
     std::vector<std::string> warnings;
-    Parser(std::vector<Token> tokens);
     Parser(const std::vector<Token>& tokenList);
     std::shared_ptr<ASTNode> parseDocument();
 };

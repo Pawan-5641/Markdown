@@ -16,6 +16,9 @@ private:
     // Escapes special characters for valid JSON formatting
     std::string escapeJSON(const std::string& input);
 
+    // Escapes special characters for HTML injection
+    std::string escapeHTML(const std::string& input);
+
 public:
     CodeGenerator(std::shared_ptr<ASTNode> astRoot);
     

@@ -30,7 +30,7 @@ void Parser::expect(TokenType type, const std::string& errorMessage) {
     if (peek().type != type) {
         Token t = peek();
         throw std::runtime_error("Syntax Error at line " + std::to_string(t.line) +
-                                 ", col " + std::to_string(t.column) + ": " + errorMessage);
+                                 ", col " + std::to_string(t.column) + ": " + errorMessage + " (Found '" + t.value + "')");
     }
     advance();
 }
@@ -61,25 +61,79 @@ std::shared_ptr<ASTNode> Parser::parseBlock() {
     if (peek().type == TokenType::LIST_MARKER) {
         return parseList(); // <-- ADD THIS ROUTING
     }
+    if (peek().type == TokenType::BLOCKQUOTE_MARKER) {
+        return parseBlockquote();
+    }
     // Otherwise, we treat it as a standard paragraph
     return parseParagraph();
 }
 
 std::shared_ptr<ASTNode> Parser::parseHeading() {
     Token marker = advance(); // Consume the '#'
-    
     auto headingNode = std::make_shared<ASTNode>(NodeType::Heading, marker.value, marker.line, marker.column);
 
-    // Read the text that follows the '#'
-    if (peek().type == TokenType::TEXT) {
-        Token textToken = advance();
-        auto textNode = std::make_shared<ASTNode>(NodeType::Text, textToken.value, textToken.line, textToken.column);
-        headingNode->children.push_back(textNode);
-    }
+    bool endOfHeading = false;
+    while (!endOfHeading && peek().type != TokenType::EOF_TOKEN) {
+        if (peek().type == TokenType::NEWLINE) {
+            advance(); // consume the newline
+            endOfHeading = true;
+            continue;
+        }
 
-    // A heading must end at a newline or the end of the file
-    if (peek().type != TokenType::EOF_TOKEN) {
-        expect(TokenType::NEWLINE, "Expected newline after heading");
+        Token t = advance();
+        if (t.type == TokenType::BOLD_MARKER) {
+            auto boldNode = std::make_shared<ASTNode>(NodeType::Bold, "Bold", t.line, t.column);
+            while (peek().type != TokenType::BOLD_MARKER && peek().type != TokenType::EOF_TOKEN && peek().type != TokenType::NEWLINE) {
+                if (peek().type == TokenType::ITALIC_MARKER) {
+                    Token it = advance();
+                    auto italicNode = std::make_shared<ASTNode>(NodeType::Italic, "Italic", it.line, it.column);
+                    while (peek().type != TokenType::ITALIC_MARKER && peek().type != TokenType::EOF_TOKEN && peek().type != TokenType::NEWLINE) {
+                        Token inner = advance();
+                        italicNode->children.push_back(std::make_shared<ASTNode>(NodeType::Text, inner.value, inner.line, inner.column));
+                    }
+                    if (peek().type == TokenType::ITALIC_MARKER) advance();
+                    boldNode->children.push_back(italicNode);
+                } else if (peek().type == TokenType::CODE_MARKER) {
+                    Token cd = advance();
+                    auto codeNode = std::make_shared<ASTNode>(NodeType::Code, "Code", cd.line, cd.column);
+                    while (peek().type != TokenType::CODE_MARKER && peek().type != TokenType::EOF_TOKEN && peek().type != TokenType::NEWLINE) {
+                        Token inner = advance();
+                        codeNode->children.push_back(std::make_shared<ASTNode>(NodeType::Text, inner.value, inner.line, inner.column));
+                    }
+                    if (peek().type == TokenType::CODE_MARKER) advance();
+                    boldNode->children.push_back(codeNode);
+                } else {
+                    Token inner = advance();
+                    boldNode->children.push_back(std::make_shared<ASTNode>(NodeType::Text, inner.value, inner.line, inner.column));
+                }
+            }
+            if (peek().type == TokenType::BOLD_MARKER) { advance(); }
+            else { warnings.push_back("Warning on line " + std::to_string(t.line) + ": Unclosed bold marker '**'. Auto-closed by compiler."); }
+            headingNode->children.push_back(boldNode);
+        }
+        else if (t.type == TokenType::ITALIC_MARKER) {
+            auto italicNode = std::make_shared<ASTNode>(NodeType::Italic, "Italic", t.line, t.column);
+            while (peek().type != TokenType::ITALIC_MARKER && peek().type != TokenType::EOF_TOKEN && peek().type != TokenType::NEWLINE) {
+                Token inner = advance();
+                italicNode->children.push_back(std::make_shared<ASTNode>(NodeType::Text, inner.value, inner.line, inner.column));
+            }
+            if (peek().type == TokenType::ITALIC_MARKER) { advance(); }
+            else { warnings.push_back("Warning on line " + std::to_string(t.line) + ": Unclosed italic marker '*'. Auto-closed by compiler."); }
+            headingNode->children.push_back(italicNode);
+        }
+        else if (t.type == TokenType::CODE_MARKER) {
+            auto codeNode = std::make_shared<ASTNode>(NodeType::Code, "Code", t.line, t.column);
+            while (peek().type != TokenType::CODE_MARKER && peek().type != TokenType::EOF_TOKEN && peek().type != TokenType::NEWLINE) {
+                Token inner = advance();
+                codeNode->children.push_back(std::make_shared<ASTNode>(NodeType::Text, inner.value, inner.line, inner.column));
+            }
+            if (peek().type == TokenType::CODE_MARKER) { advance(); }
+            else { warnings.push_back("Warning on line " + std::to_string(t.line) + ": Unclosed code marker '`'. Auto-closed by compiler."); }
+            headingNode->children.push_back(codeNode);
+        }
+        else {
+            headingNode->children.push_back(std::make_shared<ASTNode>(NodeType::Text, t.value, t.line, t.column));
+        }
     }
 
     return headingNode;
@@ -108,6 +162,15 @@ std::shared_ptr<ASTNode> Parser::parseParagraph() {
                     }
                     if (peek().type == TokenType::ITALIC_MARKER) advance();
                     boldNode->children.push_back(italicNode);
+                } else if (peek().type == TokenType::CODE_MARKER) {
+                    Token cd = advance();
+                    auto codeNode = std::make_shared<ASTNode>(NodeType::Code, "Code", cd.line, cd.column);
+                    while (peek().type != TokenType::CODE_MARKER && peek().type != TokenType::EOF_TOKEN && peek().type != TokenType::NEWLINE) {
+                        Token inner = advance();
+                        codeNode->children.push_back(std::make_shared<ASTNode>(NodeType::Text, inner.value, inner.line, inner.column));
+                    }
+                    if (peek().type == TokenType::CODE_MARKER) advance();
+                    boldNode->children.push_back(codeNode);
                 } else {
                     Token inner = advance();
                     boldNode->children.push_back(std::make_shared<ASTNode>(NodeType::Text, inner.value, inner.line, inner.column));
@@ -115,7 +178,7 @@ std::shared_ptr<ASTNode> Parser::parseParagraph() {
             }
             if (peek().type == TokenType::BOLD_MARKER) {advance();}
             else{
-                warning.push_back("Warning on line "+ std::to_string(t.line) + ": Unclosed bold marker '**'. Consider adding '**' at the end of the line. Auto-closed by compiler.");
+                warnings.push_back("Warning on line "+ std::to_string(t.line) + ": Unclosed bold marker '**'. Consider adding '**' at the end of the line. Auto-closed by compiler.");
             } 
 
             paragraphNode->children.push_back(boldNode);
@@ -133,9 +196,19 @@ std::shared_ptr<ASTNode> Parser::parseParagraph() {
             }
             paragraphNode->children.push_back(italicNode);
         } 
+        else if (t.type == TokenType::CODE_MARKER) {
+            auto codeNode = std::make_shared<ASTNode>(NodeType::Code, "Code", t.line, t.column);
+            while (peek().type != TokenType::CODE_MARKER && peek().type != TokenType::EOF_TOKEN && peek().type != TokenType::NEWLINE) {
+                Token inner = advance();
+                codeNode->children.push_back(std::make_shared<ASTNode>(NodeType::Text, inner.value, inner.line, inner.column));
+            }
+            if (peek().type == TokenType::CODE_MARKER){ advance(); }
+            else { warnings.push_back("Warning on line " + std::to_string(t.line) + ": Unclosed code marker '`'. Auto-closed by compiler."); }
+            paragraphNode->children.push_back(codeNode);
+        }
         else if (t.type == TokenType::NEWLINE) {
             // If we hit a newline, check if the NEXT token is also a newline (or EOF)
-            if (peek().type == TokenType::NEWLINE || peek().type == TokenType::EOF_TOKEN || peek().type == TokenType::HEADING_MARKER || peek().type == TokenType::LIST_MARKER) {
+            if (peek().type == TokenType::NEWLINE || peek().type == TokenType::EOF_TOKEN || peek().type == TokenType::HEADING_MARKER || peek().type == TokenType::LIST_MARKER || peek().type == TokenType::BLOCKQUOTE_MARKER) {
                 endOfParagraph = true; // Double newline or new block element found, end paragraph
             } else {
                 // Single newline, treat as a space to combine the sentences
@@ -173,4 +246,75 @@ std::shared_ptr<ASTNode> Parser::parseParagraph() {
     }
 
     return listNode;
+}
+
+std::shared_ptr<ASTNode> Parser::parseBlockquote() {
+    Token marker = advance(); // Consume '>'
+    auto bqNode = std::make_shared<ASTNode>(NodeType::Blockquote, "Blockquote", marker.line, marker.column);
+
+    bool endOfBlockquote = false;
+    while (!endOfBlockquote && peek().type != TokenType::EOF_TOKEN) {
+        if (peek().type == TokenType::NEWLINE) {
+            advance(); // consume the newline and finish
+            endOfBlockquote = true;
+            continue;
+        }
+
+        Token t = advance();
+        if (t.type == TokenType::BOLD_MARKER) {
+            auto boldNode = std::make_shared<ASTNode>(NodeType::Bold, "Bold", t.line, t.column);
+            while (peek().type != TokenType::BOLD_MARKER && peek().type != TokenType::EOF_TOKEN && peek().type != TokenType::NEWLINE) {
+                if (peek().type == TokenType::ITALIC_MARKER) {
+                    Token it = advance();
+                    auto italicNode = std::make_shared<ASTNode>(NodeType::Italic, "Italic", it.line, it.column);
+                    while (peek().type != TokenType::ITALIC_MARKER && peek().type != TokenType::EOF_TOKEN && peek().type != TokenType::NEWLINE) {
+                        Token inner = advance();
+                        italicNode->children.push_back(std::make_shared<ASTNode>(NodeType::Text, inner.value, inner.line, inner.column));
+                    }
+                    if (peek().type == TokenType::ITALIC_MARKER) advance();
+                    boldNode->children.push_back(italicNode);
+                } else if (peek().type == TokenType::CODE_MARKER) {
+                    Token cd = advance();
+                    auto codeNode = std::make_shared<ASTNode>(NodeType::Code, "Code", cd.line, cd.column);
+                    while (peek().type != TokenType::CODE_MARKER && peek().type != TokenType::EOF_TOKEN && peek().type != TokenType::NEWLINE) {
+                        Token inner = advance();
+                        codeNode->children.push_back(std::make_shared<ASTNode>(NodeType::Text, inner.value, inner.line, inner.column));
+                    }
+                    if (peek().type == TokenType::CODE_MARKER) advance();
+                    boldNode->children.push_back(codeNode);
+                } else {
+                    Token inner = advance();
+                    boldNode->children.push_back(std::make_shared<ASTNode>(NodeType::Text, inner.value, inner.line, inner.column));
+                }
+            }
+            if (peek().type == TokenType::BOLD_MARKER) { advance(); }
+            else { warnings.push_back("Warning on line " + std::to_string(t.line) + ": Unclosed bold marker '**'. Auto-closed by compiler."); }
+            bqNode->children.push_back(boldNode);
+        }
+        else if (t.type == TokenType::ITALIC_MARKER) {
+            auto italicNode = std::make_shared<ASTNode>(NodeType::Italic, "Italic", t.line, t.column);
+            while (peek().type != TokenType::ITALIC_MARKER && peek().type != TokenType::EOF_TOKEN && peek().type != TokenType::NEWLINE) {
+                Token inner = advance();
+                italicNode->children.push_back(std::make_shared<ASTNode>(NodeType::Text, inner.value, inner.line, inner.column));
+            }
+            if (peek().type == TokenType::ITALIC_MARKER) { advance(); }
+            else { warnings.push_back("Warning on line " + std::to_string(t.line) + ": Unclosed italic marker '*'. Auto-closed by compiler."); }
+            bqNode->children.push_back(italicNode);
+        }
+        else if (t.type == TokenType::CODE_MARKER) {
+            auto codeNode = std::make_shared<ASTNode>(NodeType::Code, "Code", t.line, t.column);
+            while (peek().type != TokenType::CODE_MARKER && peek().type != TokenType::EOF_TOKEN && peek().type != TokenType::NEWLINE) {
+                Token inner = advance();
+                codeNode->children.push_back(std::make_shared<ASTNode>(NodeType::Text, inner.value, inner.line, inner.column));
+            }
+            if (peek().type == TokenType::CODE_MARKER) { advance(); }
+            else { warnings.push_back("Warning on line " + std::to_string(t.line) + ": Unclosed code marker '`'. Auto-closed by compiler."); }
+            bqNode->children.push_back(codeNode);
+        }
+        else {
+            bqNode->children.push_back(std::make_shared<ASTNode>(NodeType::Text, t.value, t.line, t.column));
+        }
+    }
+
+    return bqNode;
 }
